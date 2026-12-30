@@ -11,6 +11,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MapLegend } from "@/components/map/MapLegend";
 import type { CoverageSelection } from "@/types";
+import { FRESHNESS_STEPS } from "@/lib/nodeColor";
 
 const props = (over: Partial<Parameters<typeof MapLegend>[0]> = {}) => ({
   open: true,
@@ -25,6 +26,23 @@ describe("MapLegend — légende de base", () => {
     render(<MapLegend {...props()} />);
     expect(screen.getByText("Gateway MQTT")).toBeInTheDocument();
     expect(screen.getByText("Lien direct 0-hop")).toBeInTheDocument();
+  });
+
+  it("documente TOUS les paliers de fraîcheur", () => {
+    // Itère la source de vérité : un palier ajouté sans entrée de légende fait
+    // échouer la suite.
+    render(<MapLegend {...props()} />);
+    expect(screen.getByText("Dernière réception")).toBeInTheDocument();
+    for (const step of FRESHNESS_STEPS) {
+      expect(screen.getByText(step.label)).toBeInTheDocument();
+    }
+  });
+
+  it("ne décrit plus de « node visible » générique", () => {
+    // La couleur d'une pastille dépend de sa fraîcheur : il n'y a plus de
+    // couleur « node normal » à montrer.
+    render(<MapLegend {...props()} />);
+    expect(screen.queryByText("Node visible")).not.toBeInTheDocument();
   });
 
   it("masque les entrées quand elle est fermée", () => {

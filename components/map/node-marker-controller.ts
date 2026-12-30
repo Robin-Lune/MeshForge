@@ -3,7 +3,12 @@ import maplibregl from "maplibre-gl";
 import type { HopFilter } from "./MapFilters";
 import { bestTargets, type HoverEdge } from "./hover-edges";
 import { lerp, lineFeature, type LngLat } from "./map-data";
-import { clusterElement, hoverCard, pillElement } from "./map-dom";
+import {
+  clusterElement,
+  hoverCard,
+  paintFreshness,
+  pillElement,
+} from "./map-dom";
 import { resolvePillSpread } from "./pill-spread";
 import { haversineKm } from "@/lib/geo";
 
@@ -30,6 +35,7 @@ export type NodeMarkerController = {
   refreshNodes: () => void;
   updateMarkers: () => void;
   applyBridgeHighlight: () => void;
+  applyFreshness: () => void;
   clearSelection: () => void;
   popupIsOpen: () => boolean;
   destroy: () => void;
@@ -237,6 +243,24 @@ export function createNodeMarkerController({
     }
   };
 
+  // Un node change de palier par le seul écoulement du temps : sans repeint
+  // périodique, la couleur devient fausse.
+  const applyFreshness = (): void => {
+    const now = Date.now();
+    for (const id in onScreen) {
+      if (!id.startsWith("n")) continue;
+      // Absent de l'index = en cours de rafraîchissement : le peindre depuis {}
+      // le ferait clignoter dans le palier le plus ancien.
+      const feature = nodes.get(id.slice(1));
+      if (!feature) continue;
+      paintFreshness(
+        onScreen[id].getElement(),
+        (feature.properties as Record<string, unknown>).lastSeen,
+        now,
+      );
+    }
+  };
+
   const spreadPills = (): void => {
     const ids = Object.keys(onScreen).filter((id) => id.startsWith("n"));
     const boxes = ids.map((id) => {
@@ -363,6 +387,7 @@ export function createNodeMarkerController({
     onScreen = next;
     spreadPills();
     applyBridgeHighlight();
+    applyFreshness();
   };
 
   const clearSelection = (): void => {
@@ -383,6 +408,7 @@ export function createNodeMarkerController({
     refreshNodes,
     updateMarkers,
     applyBridgeHighlight,
+    applyFreshness,
     clearSelection,
     popupIsOpen: () => hoverPopup.isOpen(),
     destroy,

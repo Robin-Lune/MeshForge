@@ -25,7 +25,8 @@ Pensé pour le réseau réunionnais (compatible Gaulix : `EU_868`, profil `LONG_
 
 Fonctionnalités principales :
 
-- Carte temps réel MapLibre GL avec clustering, filtres et SSE.
+- Carte temps réel MapLibre GL avec clustering, filtres et SSE ; par défaut, seuls les nodes vus depuis 24 h sont affichés.
+- Pastilles colorées par **dernière réception** (5 paliers, du vert Meshtastic au gris).
 - Toile de liaisons depuis les gateways : 0-hop = portée radio directe ; mesh pointillé = via relais.
 - Détail node : historique 30 j, SNR par gateway, distance, télémétrie, voisinage réseau.
 - Diagnostic NeighborInfo / Traceroute : mini-carte de voisinage, voisins radio directs et chemins segmentés avec SNR par saut.
