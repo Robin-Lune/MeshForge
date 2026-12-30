@@ -4,6 +4,9 @@ import type { CoverageSelection } from "@/types";
 
 export type HopFilter = "all" | "0" | "1" | "2" | "3plus";
 
+// Période « Vus » à l'ouverture de la carte, en heures (0 = tous les nodes).
+export const DEFAULT_SINCE_H = 24;
+
 type MapFiltersProps = {
   search: string;
   role: string;

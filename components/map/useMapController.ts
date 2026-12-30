@@ -268,10 +268,12 @@ export function useMapController({
       } catch {}
     });
 
-    const freshnessTimer = window.setInterval(
-      nodeController.applyFreshness,
-      FRESHNESS_TICK_MS,
-    );
+    // Le filtre « Vus » dépend aussi de l'heure : un node qui franchit la
+    // limite doit quitter la carte sans attendre un autre changement.
+    const freshnessTimer = window.setInterval(() => {
+      nodeController.refreshNodes();
+      nodeController.applyFreshness();
+    }, FRESHNESS_TICK_MS);
 
     return () => {
       alive = false;

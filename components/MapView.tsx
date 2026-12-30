@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { CoverageSelection, MapBounds } from "@/types";
-import { MapFilters } from "@/components/map/MapFilters";
+import { DEFAULT_SINCE_H, MapFilters } from "@/components/map/MapFilters";
 import type { HopFilter } from "@/components/map/MapFilters";
 import { MapLegend } from "@/components/map/MapLegend";
 import { useMapController } from "@/components/map/useMapController";
@@ -18,7 +18,7 @@ export default function MapView({
   const containerRef = useRef<HTMLDivElement>(null);
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("");
-  const [sinceH, setSinceH] = useState(0); // 0 = tous
+  const [sinceH, setSinceH] = useState(DEFAULT_SINCE_H);
   const [hopFilter, setHopFilter] = useState<HopFilter>("all");
   const [legendOpen, setLegendOpen] = useState(true);
   // Couche de couverture : « off » par défaut. Elle répond à une question

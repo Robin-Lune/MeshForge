@@ -152,12 +152,30 @@ describe("tick de vieillissement", () => {
     expect(nodeController.applyFreshness).toHaveBeenCalledTimes(1);
   });
 
+  it("refiltre à chaque minute", async () => {
+    // Le filtre « Vus » compare lastSeen à l'heure courante : un node qui
+    // franchit la limite doit disparaître sans autre événement.
+    vi.useFakeTimers(FAUX_TIMERS);
+    monter();
+    act(() => lastMap.fire("load"));
+    await purger();
+    nodeController.refreshNodes.mockClear();
+
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    await purger();
+
+    expect(nodeController.refreshNodes).toHaveBeenCalledTimes(1);
+  });
+
   it("s'arrête au démontage", async () => {
     vi.useFakeTimers(FAUX_TIMERS);
     const { unmount } = monter();
     act(() => lastMap.fire("load"));
     unmount();
     nodeController.applyFreshness.mockClear();
+    nodeController.refreshNodes.mockClear();
 
     act(() => {
       vi.advanceTimersByTime(180_000);
@@ -165,6 +183,7 @@ describe("tick de vieillissement", () => {
     await purger();
 
     expect(nodeController.applyFreshness).not.toHaveBeenCalled();
+    expect(nodeController.refreshNodes).not.toHaveBeenCalled();
   });
 });
 
