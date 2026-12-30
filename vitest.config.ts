@@ -38,6 +38,8 @@ export default defineConfig({
       exclude: [
         "**/*.test.*",
         "**/*.d.ts",
+        // Outillage de test, pas du code applicatif.
+        "lib/test-color.ts",
         // Fichiers de cadrage Next sans logique propre.
         "app/**/layout.tsx",
         "app/**/loading.tsx",

@@ -2,6 +2,7 @@
 
 import type { CoverageMetric, CoverageSelection } from "@/types";
 import { SNR_BAD, SNR_FAIR, SNR_GOOD, SNR_UNKNOWN_COLOR } from "./signal-color";
+import { FRESHNESS_STEPS } from "@/lib/nodeColor";
 
 type MapLegendProps = {
   open: boolean;
@@ -34,6 +35,9 @@ const COVERAGE_SCALE: Record<
   ],
 };
 
+// Palier servant de fond aux échantillons gateway et pont.
+const ECHANTILLON = FRESHNESS_STEPS[0];
+
 export function MapLegend({
   open,
   onToggle,
@@ -45,25 +49,39 @@ export function MapLegend({
       {open && (
         <div className="pointer-events-auto mb-2 w-fit max-w-full rounded-lg bg-white/95 px-3 py-2 text-xs leading-tight text-zinc-800 shadow ring-1 ring-black/10 dark:bg-zinc-900/90 dark:text-zinc-100 dark:ring-white/15">
           <div className="grid gap-1.5">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="inline-flex h-5 min-w-9 flex-none items-center justify-center rounded-[7px] border-2 border-white bg-[#67EA94] px-1.5 text-[10px] font-bold text-emerald-950 shadow">
+            <div className="font-semibold">Dernière réception</div>
+            <div className="grid grid-cols-3 gap-x-2 gap-y-1.5">
+              {FRESHNESS_STEPS.map((step) => (
+                <div key={step.label} className="flex min-w-0 items-center gap-1.5">
+                  <span
+                    className="inline-flex h-5 min-w-8 flex-none items-center justify-center rounded-[7px] border border-white px-1 text-[10px] font-semibold shadow"
+                    style={{ background: step.bg, color: step.fg }}
+                  >
+                    N
+                  </span>
+                  <span className="min-w-0 whitespace-nowrap">{step.label}</span>
+                </div>
+              ))}
+            </div>
+            <div className="mt-1 flex min-w-0 items-center gap-2 border-t border-black/10 pt-1.5 dark:border-white/15">
+              <span
+                className="inline-flex h-5 min-w-9 flex-none items-center justify-center rounded-[7px] border-2 border-white px-1.5 text-[10px] font-bold shadow"
+                style={{ background: ECHANTILLON.bg, color: ECHANTILLON.fg }}
+              >
                 GW
               </span>
               <span className="min-w-0 break-words">Gateway MQTT</span>
             </div>
             <div className="flex min-w-0 items-center gap-2">
-              <span className="inline-flex h-5 min-w-9 flex-none items-center justify-center rounded-[7px] border border-white bg-sky-500 px-1.5 text-[10px] font-semibold text-white shadow-[0_0_0_3px_#2563eb]">
+              <span
+                className="inline-flex h-5 min-w-9 flex-none items-center justify-center rounded-[7px] border border-white px-1.5 text-[10px] font-semibold shadow-[0_0_0_3px_#2563eb]"
+                style={{ background: ECHANTILLON.bg, color: ECHANTILLON.fg }}
+              >
                 N
               </span>
               <span className="min-w-0 break-words">
                 Vu par plusieurs gateways
               </span>
-            </div>
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="inline-flex h-5 min-w-9 flex-none items-center justify-center rounded-[7px] border border-white bg-sky-500 px-1.5 text-[10px] font-semibold text-white shadow">
-                N
-              </span>
-              <span className="min-w-0 break-words">Node visible</span>
             </div>
             <div className="flex min-w-0 items-center gap-2">
               <span

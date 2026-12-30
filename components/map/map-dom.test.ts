@@ -4,19 +4,53 @@
 // Aucun mock — ni MapLibre, ni réseau, ni base. Seul un document est requis.
 import { describe, it, expect } from "vitest";
 import {
+  CLUSTER_PLAIN,
+  CLUSTER_PLAIN_INK,
   clusterElement,
   coverageCard,
   hoverCard,
+  paintFreshness,
   pillElement,
 } from "@/components/map/map-dom";
-import { GATEWAY_COLOR } from "@/lib/nodeColor";
+import { FRESHNESS_STEPS, GATEWAY_COLOR, GATEWAY_INK } from "@/lib/nodeColor";
+import { contrast } from "@/lib/test-color";
+
+const now = () => new Date().toISOString();
+const daysAgo = (d: number) =>
+  new Date(Date.now() - d * 86_400_000).toISOString();
+
+// jsdom normalise les couleurs en rgb() : comparaison via un élément témoin.
+function asRgb(hex: string): string {
+  const probe = document.createElement("div");
+  probe.style.background = hex;
+  return probe.style.background;
+}
 
 describe("pillElement", () => {
   it("rend le libellé et marque un node ordinaire", () => {
-    const el = pillElement({ label: "StD", color: "#3b82f6" });
+    const el = pillElement({ label: "StD", lastSeen: now() });
     expect(el.textContent).toBe("StD");
     expect(el.dataset.gateway).toBe("false");
     expect(el.dataset.h).toBe("20");
+  });
+
+  it("colore la pastille selon la fraîcheur, pas selon le node", () => {
+    const seen = now();
+    const frais = pillElement({ label: "AA", lastSeen: seen });
+    const vieux = pillElement({ label: "AA", lastSeen: daysAgo(30) });
+    expect(frais.style.background).toBe(asRgb(FRESHNESS_STEPS[0].bg));
+    expect(vieux.style.background).toBe(
+      asRgb(FRESHNESS_STEPS[FRESHNESS_STEPS.length - 1].bg),
+    );
+    const autre = pillElement({ label: "ZZ", lastSeen: seen });
+    expect(autre.style.background).toBe(frais.style.background);
+  });
+
+  it("colore une passerelle selon la fraîcheur, elle aussi", () => {
+    const gw = pillElement({ label: "GW", isGateway: true, lastSeen: daysAgo(30) });
+    expect(gw.style.background).toBe(
+      asRgb(FRESHNESS_STEPS[FRESHNESS_STEPS.length - 1].bg),
+    );
   });
 
   it("distingue visuellement une passerelle", () => {
@@ -43,6 +77,26 @@ describe("pillElement", () => {
   });
 });
 
+describe("paintFreshness", () => {
+  it("vieillit une pastille montée à date de réception constante", () => {
+    const seen = "2026-07-31T12:00:00Z";
+    const el = pillElement({ label: "AA", lastSeen: seen });
+    paintFreshness(el, seen, Date.parse("2026-07-31T12:10:00Z"));
+    expect(el.style.background).toBe(asRgb(FRESHNESS_STEPS[0].bg));
+    paintFreshness(el, seen, Date.parse("2026-08-03T12:00:00Z"));
+    expect(el.style.background).toBe(asRgb(FRESHNESS_STEPS[2].bg));
+    expect(el.style.color).toBe(asRgb(FRESHNESS_STEPS[2].fg));
+  });
+
+  it("retombe sur le palier ancien si la date n'est pas une chaîne", () => {
+    const el = pillElement({ label: "AA", lastSeen: now() });
+    paintFreshness(el, 12345);
+    expect(el.style.background).toBe(
+      asRgb(FRESHNESS_STEPS[FRESHNESS_STEPS.length - 1].bg),
+    );
+  });
+});
+
 describe("clusterElement", () => {
   it("affiche le compte abrégé quand il existe", () => {
     const el = clusterElement({ point_count: 1200, point_count_abbreviated: "1.2k" });
@@ -66,8 +120,19 @@ describe("clusterElement", () => {
     const sans = clusterElement({ point_count: 3, hasGateway: 0 });
     expect(avec.dataset.gateway).toBe("true");
     expect(sans.dataset.gateway).toBe("false");
-    expect(avec.style.background).not.toBe(sans.style.background);
-    expect(GATEWAY_COLOR).toBeTruthy();
+    expect(avec.style.background).toBe(asRgb(GATEWAY_COLOR));
+    expect(sans.style.background).toBe(asRgb(CLUSTER_PLAIN));
+  });
+
+  it("ne reprend aucune couleur de la rampe de fraîcheur", () => {
+    for (const step of FRESHNESS_STEPS) {
+      expect([GATEWAY_COLOR, CLUSTER_PLAIN]).not.toContain(step.bg);
+    }
+  });
+
+  it("garde un compte lisible", () => {
+    expect(contrast(GATEWAY_COLOR, GATEWAY_INK)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(CLUSTER_PLAIN, CLUSTER_PLAIN_INK)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("tolère un cluster sans propriété", () => {

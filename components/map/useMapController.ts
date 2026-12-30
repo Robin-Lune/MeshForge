@@ -35,6 +35,8 @@ import {
 // Au-delà de cette distance, un lien est probablement un artefact (GPS erroné /
 // module itinérant) vu la portée LoRa à La Réunion : masqué automatiquement.
 const FAR_LINK_KM = 20;
+// Le palier le plus court vaut une heure.
+const FRESHNESS_TICK_MS = 60_000;
 const REUNION_CENTER: [number, number] = [55.536, -21.115];
 const MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 
@@ -253,15 +255,23 @@ export function useMapController({
             update.nodeId,
             (update.shortName ?? properties.shortName) as string,
           );
-          properties.lastSeen = update.lastSeen ?? "";
+          // NodeUpdate.lastSeen est nullable : l'écraser par "" ferait passer
+          // au palier le plus ancien un node qui vient de parler.
+          properties.lastSeen = update.lastSeen ?? properties.lastSeen;
         } else {
           nodesById.current.set(update.nodeId, nodeFeature(update));
         }
         updateRoleOptions();
         nodeController.refreshNodes();
+        nodeController.applyFreshness();
         scheduleObservationsRefresh();
       } catch {}
     });
+
+    const freshnessTimer = window.setInterval(
+      nodeController.applyFreshness,
+      FRESHNESS_TICK_MS,
+    );
 
     return () => {
       alive = false;
@@ -272,6 +282,7 @@ export function useMapController({
         coverageControllerRef.current = null;
       }
       eventSource.close();
+      window.clearInterval(freshnessTimer);
       if (observationsTimer !== null) {
         window.clearTimeout(observationsTimer);
       }

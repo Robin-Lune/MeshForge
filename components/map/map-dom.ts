@@ -1,12 +1,15 @@
 import { popupNodeId } from "@/lib/format";
-import { GATEWAY_COLOR } from "@/lib/nodeColor";
+import { freshnessColor, GATEWAY_COLOR, GATEWAY_INK } from "@/lib/nodeColor";
+
+// Neutre clair : un neutre sombre aurait la luminance du bleu gateway.
+export const CLUSTER_PLAIN = "#b8c0cc";
+export const CLUSTER_PLAIN_INK = "#0f1c2e";
 
 export function pillElement(p: Record<string, unknown>): HTMLElement {
   const isGateway = p.isGateway === true;
   const el = document.createElement("div");
   el.textContent = String(p.label ?? "");
-  el.style.background = String(p.color ?? "#3b82f6");
-  el.style.color = isGateway ? "#064e3b" : "#fff";
+  paintFreshness(el, p.lastSeen);
   el.style.font = isGateway
     ? "700 13px/1 ui-sans-serif, system-ui, sans-serif"
     : "600 11px/1 ui-sans-serif, system-ui, sans-serif";
@@ -29,14 +32,28 @@ export function pillElement(p: Record<string, unknown>): HTMLElement {
   return el;
 }
 
+// L'élément DOM survit aux mises à jour du node : la couleur est repeinte ici.
+export function paintFreshness(
+  el: HTMLElement,
+  lastSeen: unknown,
+  now?: number,
+): void {
+  const { bg, fg } = freshnessColor(
+    typeof lastSeen === "string" ? lastSeen : null,
+    now,
+  );
+  el.style.background = bg;
+  el.style.color = fg;
+}
+
 export function clusterElement(p: Record<string, unknown>): HTMLElement {
   const hasGateway = Number(p.hasGateway ?? 0) > 0;
   const count = Number(p.point_count ?? 0);
   const size = count >= 50 ? 44 : count >= 10 ? 38 : 32;
   const el = document.createElement("div");
   el.textContent = String(p.point_count_abbreviated ?? count);
-  el.style.background = hasGateway ? GATEWAY_COLOR : "#3b82f6";
-  el.style.color = hasGateway ? "#064e3b" : "#fff";
+  el.style.background = hasGateway ? GATEWAY_COLOR : CLUSTER_PLAIN;
+  el.style.color = hasGateway ? GATEWAY_INK : CLUSTER_PLAIN_INK;
   el.style.font = "700 13px/1 ui-sans-serif, system-ui, sans-serif";
   el.style.width = `${size}px`;
   el.style.height = `${size}px`;
